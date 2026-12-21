@@ -42,7 +42,7 @@ public class PlayerController : MonoBehaviour
     public Vector2 moveInput;
     public float GetPlayerCurrentSpeed()
     {
-        return (Mathf.Abs(rb.linearVelocity.y) * 10 );
+        return rb.linearVelocity.magnitude * 10;
     }   
     // =====
     
@@ -69,7 +69,7 @@ public class PlayerController : MonoBehaviour
 
         //IR.Move += OnMove;
 
-        IR.Move += direction => moveInput = direction;
+        IR.Move += OnMove;
 
         
     }
@@ -78,7 +78,22 @@ public class PlayerController : MonoBehaviour
 
     void OnDisable()
     {
-        
+        // docking disables this component: without this, every dock stacked one more OnJump
+        if (IR != null)
+        {
+            IR.Jump -= OnJump;
+            IR.Move -= OnMove;
+        }
+
+        // let PlayerVisuals switch the thrusters off while the controller is disabled
+        // (skipped while the scene is unloading, when the particle systems may already be gone)
+        if (gameObject.scene.isLoaded)
+            OnBeforeActionForce?.Invoke();
+    }
+
+    void OnMove(Vector2 direction)
+    {
+        moveInput = direction;
     }
 
     void OnJump(bool performed)
