@@ -57,8 +57,14 @@ public class Tweening : MonoBehaviour
         // Rotate 'transform' around the z-axis by 360 degrees in 1 second 
         // z-axis [positive] == spin left | [negative] == spin right
         // cycles: -1 == infinite
+        if (rotateDuration <= 0f)
+            return;
+
+        // start from the angle set in the editor
+        Vector3 startAngles = this.transform.eulerAngles;
+
         rotatingTween = Tween.EulerAngles(this.transform, 
-            startValue: Vector3.zero, endValue: new Vector3(0,0,-360), duration: rotateDuration, 
+            startValue: startAngles, endValue: startAngles + new Vector3(0,0,-360), duration: rotateDuration, 
             ease: Ease.Linear, cycles: -1);
     }
 

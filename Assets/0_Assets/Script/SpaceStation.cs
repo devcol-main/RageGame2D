@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using PrimeTween;
@@ -35,6 +36,10 @@ public class SpaceStation : MonoBehaviour
     
     private Tween rotatingTween;
 
+    // gap between player and station before it turns solid again after docking
+    private const float restoreCollisionClearance = 0.5f;
+    private Coroutine restoreCollisionRoutine;
+
     void Start()
     {
         entranceSpeedLimitText.GetComponent<TextMeshPro>().text = (entranceSpeedLimit * 10f).ToString();
@@ -46,8 +51,11 @@ public class SpaceStation : MonoBehaviour
     private void TweeningRotation()
     {
         // Rotate 'transform' around the z-axis by 360 degrees in 1 second 
+        // start from the angle set in the editor
+        Vector3 startAngles = this.transform.eulerAngles;
+
         rotatingTween = Tween.EulerAngles(this.transform, 
-            startValue: Vector3.zero, endValue: new Vector3(0,0,360), duration: rotateDuration, 
+            startValue: startAngles, endValue: startAngles + new Vector3(0,0,360), duration: rotateDuration, 
             ease: Ease.Linear, cycles: -1);
     }
 
@@ -58,11 +66,8 @@ public class SpaceStation : MonoBehaviour
         Debug.Log("Docking Success");
         // effect
 
-        // disableCollider
-        foreach (Collider2D col in colArray)
-        {
-            col.enabled = false;
-        }
+        // let the player pass through the station while docked
+        SetPlayerCollisionIgnored(true);
 
         //
         Player.Instance.SetParentObject(this.transform);
@@ -88,6 +93,56 @@ public class SpaceStation : MonoBehaviour
         Player.Instance.ReleaseParentObject();
         Player.Instance.ActivePlayerController();
 
+        if (restoreCollisionRoutine != null)
+            StopCoroutine(restoreCollisionRoutine);
+
+        restoreCollisionRoutine = StartCoroutine(RestoreCollisionWhenPlayerClear());
+    }
+
+    private void SetPlayerCollisionIgnored(bool ignore)
+    {
+        if (Player.Instance == null) return;
+
+        Collider2D playerCol = Player.Instance.GetComponent<Collider2D>();
+        if (playerCol == null) return;
+
+        foreach (Collider2D col in colArray)
+        {
+            if (col != null)
+                Physics2D.IgnoreCollision(playerCol, col, ignore);
+        }
+    }
+
+    // the station becomes solid again only after the player has moved clear of it,
+    // otherwise re-enabling would crash a rocket that is still touching the arm
+    private IEnumerator RestoreCollisionWhenPlayerClear()
+    {
+        var wait = new WaitForFixedUpdate();
+
+        while (!IsPlayerClear())
+            yield return wait;
+
+        SetPlayerCollisionIgnored(false);
+        restoreCollisionRoutine = null;
+    }
+
+    private bool IsPlayerClear()
+    {
+        if (Player.Instance == null) return false;
+
+        Collider2D playerCol = Player.Instance.GetComponent<Collider2D>();
+        if (playerCol == null || !playerCol.isActiveAndEnabled) return false;
+
+        foreach (Collider2D col in colArray)
+        {
+            if (col == null) continue;
+
+            ColliderDistance2D d = playerCol.Distance(col);
+            if (!d.isValid || d.distance < restoreCollisionClearance)
+                return false;
+        }
+
+        return true;
     }
 
 

@@ -8,6 +8,9 @@ public class Singleton<T> : MonoBehaviour where T : Component
     private bool AutoUnparentOnAwake = true;
     protected static T instance;
 
+    // false = one instance per scene: it is destroyed with the scene and the next scene's instance takes over
+    protected virtual bool PersistAcrossScenes => true;
+
     public static bool HasInstance => instance != null;
     public static T TryGetInstance() => HasInstance ? instance : null;
     
@@ -46,7 +49,9 @@ public class Singleton<T> : MonoBehaviour where T : Component
         if (null == instance)
         {
             instance = this as T;
-            DontDestroyOnLoad(gameObject);
+
+            if (PersistAcrossScenes)
+                DontDestroyOnLoad(gameObject);
         }        
         else
         {

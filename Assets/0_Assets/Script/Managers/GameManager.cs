@@ -31,6 +31,9 @@ public class GameManager : Singleton<GameManager>
     //
     public State GameState { get; private set; }
 
+    // A new GameManager per scene load, so it always binds to that scene's Player and InputReader
+    protected override bool PersistAcrossScenes => false;
+
     //
     protected override void Awake()
     {
@@ -44,8 +47,24 @@ public class GameManager : Singleton<GameManager>
 
     void Start()
     {
-        InputReader.Instance.OnMenuButtonPressed += InputReader_OnMenuButtonPressed;
-        Player.Instance.OnCrash += Player_OnCrash;
+        // both are missing in MainMenuScene
+        if (InputReader.Instance != null)
+            InputReader.Instance.OnMenuButtonPressed += InputReader_OnMenuButtonPressed;
+
+        if (Player.Instance != null)
+            Player.Instance.OnCrash += Player_OnCrash;
+    }
+
+    void OnDestroy()
+    {
+        if (InputReader.Instance != null)
+            InputReader.Instance.OnMenuButtonPressed -= InputReader_OnMenuButtonPressed;
+
+        if (Player.Instance != null)
+            Player.Instance.OnCrash -= Player_OnCrash;
+
+        if (instance == this)
+            instance = null;
     }
 
     private void Player_OnCrash()
@@ -81,7 +100,7 @@ public class GameManager : Singleton<GameManager>
     public void ResumeGame()
     {
         Time.timeScale = 1f;
-        SetState(State.GamePause);
+        SetState(State.GameResume);
 
         OnResumeGame?.Invoke(this, EventArgs.Empty);
     }

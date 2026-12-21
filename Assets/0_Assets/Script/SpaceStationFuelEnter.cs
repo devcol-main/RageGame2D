@@ -41,7 +41,8 @@ public class SpaceStationFuelEnter : MonoBehaviour
     private bool CheckDocking(Rigidbody2D rd)
     {
         bool result;
-        float enterSpeed = Mathf.Abs(rd.linearVelocity.y);
+        // total speed, same value the HUD shows (x10)
+        float enterSpeed = rd.linearVelocity.magnitude;
         Debug.Log("Speed: " + enterSpeed);
 
 
